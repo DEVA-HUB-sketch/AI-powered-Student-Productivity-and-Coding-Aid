@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AI Student Helper — All Features</title>
+
+<!-- CDN libraries -->
+<!-- jsPDF for PDF generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- js-beautify for code formatting -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.14.7/beautify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.14.7/beautify-html.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/js-beautify/1.14.7/beautify-css.min.js"></script>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap">
+<style>
+  :root{
+    --bg:#eef1f5; --card:#ffffff; --text:#111827; --accent:#0b69ff;
+  }
+  [data-theme="dark"]{
+    --bg:#0b1220; --card:#0b1227; --text:#e6eef8; --accent:#4ea8ff;
+  }
+
+  body {
+    margin:0; padding:24px; background:var(--bg); font-family:Inter, Arial, sans-serif; color:var(--text);
+  }
+  .container { max-width:1100px; margin:0 auto; }
+  header{ display:flex; gap:16px; align-items:center; justify-content:space-between; margin-bottom:18px;}
+  h1{ font-size:20px; margin:0; }
+  .controls { display:flex; gap:8px; align-items:center; }
+
+  .card { background:var(--card); padding:16px; border-radius:10px; box-shadow:0 6px 18px rgba(2,6,23,0.06); margin-bottom:16px; }
+  textarea, input, select { width:100%; padding:10px; border-radius:8px; border:1px solid rgba(15,20,30,0.08); font-family:inherit; font-size:14px; box-sizing:border-box; background:transparent; color:var(--text); }
+  button { padding:8px 12px; border-radius:8px; border:none; background:var(--accent); color:white; cursor:pointer; }
+  .row{ display:flex; gap:12px; }
+  .col{ flex:1; }
+  ul { padding-left:18px; margin-top:10px; }
+  .task-item{ display:flex; justify-content:space-between; gap:8px; padding:8px; background:rgba(0,0,0,0.03); border-radius:6px; margin-top:8px; }
+  small.hint{ color:rgba(0,0,0,0.55); font-size:12px; }
+
+  .mini { display:flex; gap:12px; flex-wrap:wrap; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  pre { background:#0f1724; color:#e6eef8; padding:12px; border-radius:8px; overflow:auto; max-height:320px; }
+
+  /* responsive */
+  @media (max-width:880px){
+    header { flex-direction:column; align-items:flex-start; gap:8px; }
+    .row{ flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+<div class="container" id="page">
+
+  <header>
+    <div>
+      <h1>AI Student Helper — Productivity & Coding Aid</h1>
+      <small class="hint"></small>
+    </div>
+
+    <div class="controls">
+      <label style="display:flex;align-items:center;gap:8px">
+        <input id="darkToggle" type="checkbox" /> Dark
+      </label>
+      <button id="clearAllBtn" title="Clear saved tasks/notes/chat">Clear Saved Data</button>
+    </div>
+  </header>
+
+  <!-- NOTES -->
+  <section class="card">
+    <h3>AI Notes Generator</h3>
+    <div class="row" style="align-items:flex-start;">
+      <div class="col">
+        <input id="notesTopic" placeholder="Enter topic (e.g., Binary Trees, Pointers in C)"/>
+        <div style="margin-top:8px" class="actions">
+          <button id="genNotesBtn">Generate Notes</button>
+          <button id="saveNotesBtn">Save Notes</button>
+          <button id="speakNotesBtn">Read Notes</button>
+          <button id="downloadPdfBtn">Download PDF</button>
+          <button id="generateQuizBtn">Generate Quiz</button>
+        </div>
+        <p class="hint"></p>
+      </div>
+      <div class="col">
+        <textarea id="notesArea" rows="10" placeholder="Generated notes appear here..."></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- TODO LIST -->
+  <section class="card">
+    <h3>To-Do List (Local Storage)</h3>
+    <div style="display:flex; gap:8px;">
+      <input id="taskInput" placeholder="Add a task...">
+      <button id="addTaskBtn">Add</button>
+    </div>
+    <div id="taskList" style="margin-top:12px"></div>
+    <p class="hint"></p>
+  </section>
+
+  <!-- CODING TOOL -->
+  <section class="card">
+    <h3>Coding Helper — Error Detector & Auto-Formatter</h3>
+    <div class="row">
+      <div class="col">
+        <select id="codeLang">
+          <option value="js">JavaScript</option>
+          <option value="html">HTML</option>
+          <option value="css">CSS</option>
+          <option value="c">C / C++ (basic checks)</option>
+        </select>
+        <textarea id="codeArea" rows="10" placeholder="// Paste your code here"></textarea>
+        <div style="margin-top:8px" class="actions">
+          <button id="checkCodeBtn">Check Code</button>
+          <button id="formatCodeBtn">Auto-format</button>
+          <button id="copyCodeBtn">Copy</button>
+        </div>
+        <p class="hint"></p>
+      </div>
+      <div class="col">
+        <h4>Diagnostics</h4>
+        <pre id="diagPre">// Results appear here</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="card">
+    <h3>Quiz (from notes)</h3>
+    <div id="quizContainer">
+      <div id="quizList"></div>
+      <div style="margin-top:8px;">
+        <button id="takeQuizBtn">Take Quiz</button>
+        <button id="revealAnswersBtn">Reveal Answers</button>
+      </div>
+      <div style="margin-top:8px" id="quizResult"></div>
+    </div>
+  </section>
+
+  <!-- CHATBOT -->
+  <section class="card">
+    <h3>Mini Chatbot (Local)</h3>
+    <div style="display:flex; gap:8px; margin-bottom:8px;">
+      <input id="chatInput" placeholder="Ask the helper a question (e.g., How to reverse a linked list?)">
+      <button id="sendChatBtn">Send</button>
+    </div>
+    <div id="chatHistory" style="max-height:240px; overflow:auto; padding:8px; background:rgba(0,0,0,0.03); border-radius:8px;"></div>
+    <p class="hint"></p>
+  </section>
+
+ 
+</div>
+
+<script>
+/* ===========================
+   Utility & Persistence
+   =========================== */
+const STORAGE_KEYS = {
+  tasks: 'ai_helper_tasks_v1',
+  notes: 'ai_helper_notes_v1',
+  chat: 'ai_helper_chat_v1',
+  settings: 'ai_helper_settings_v1',
+  quiz: 'ai_helper_quiz_v1'
+};
+
+function saveJSON(key, val){
+  localStorage.setItem(key, JSON.stringify(val));
+}
+function loadJSON(key, fallback){
+  try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch(e){ return fallback; }
+}
+
+/* ===========================
+   Theme / Dark mode
+   =========================== */
+const darkToggle = document.getElementById('darkToggle');
+const page = document.getElementById('page');
+
+function applyThemeFromStorage(){
+  const settings = loadJSON(STORAGE_KEYS.settings, {});
+  const dark = !!settings.dark;
+  darkToggle.checked = dark;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+}
+darkToggle.addEventListener('change', ()=>{
+  const dark = darkToggle.checked;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  saveJSON(STORAGE_KEYS.settings, { dark });
+});
+applyThemeFromStorage();
+
+/* ===========================
+   Clear saved data
+   =========================== */
+document.getElementById('clearAllBtn').addEventListener('click', ()=>{
+  if(!confirm('Clear saved tasks, notes, chat, and settings?')) return;
+  localStorage.removeItem(STORAGE_KEYS.tasks);
+  localStorage.removeItem(STORAGE_KEYS.notes);
+  localStorage.removeItem(STORAGE_KEYS.chat);
+  localStorage.removeItem(STORAGE_KEYS.quiz);
+  localStorage.removeItem(STORAGE_KEYS.settings);
+  location.reload();
+});
+
+/* ===========================
+   Notes Generator + PDF + TTS
+   =========================== */
+const notesArea = document.getElementById('notesArea');
+const notesTopic = document.getElementById('notesTopic');
+
+document.getElementById('genNotesBtn').addEventListener('click', generateNotes);
+document.getElementById('saveNotesBtn').addEventListener('click', saveNotesToStorage);
+document.getElementById('speakNotesBtn').addEventListener('click', speakNotes);
+document.getElementById('downloadPdfBtn').addEventListener('click', downloadNotesPDF);
+document.getElementById('generateQuizBtn').addEventListener('click', generateQuizFromNotes);
+
+function generateNotes(){
+  const topic = (notesTopic.value || '').trim();
+  if(!topic) { alert('Please enter a topic'); return; }
+
+  // Simple client-side "AI": create structured notes from topic
+  const header = `Topic: ${topic}\n\n`;
+  const definition = `${topic} — concise definition:\n${makeDefinition(topic)}\n\n`;
+  const keyPoints = `Key Points:\n${makeKeyPoints(topic).map((p,i)=>`${i+1}. ${p}`).join('\n')}\n\n`;
+  const example = `Example / Use-case:\n${makeExample(topic)}\n\n`;
+  const summary = `Summary:\n${makeSummary(topic)}\n\n`;
+  const references = `Study Steps:\n1. Read definition and core concepts\n2. Try a small example\n3. Solve 2-3 practice problems\n4. Revise using flashcards\n`;
+
+  const combined = header + definition + keyPoints + example + summary + references;
+  notesArea.value = combined;
+}
+
+function makeDefinition(topic){
+  // Template-based succinct definition
+  return `${topic} is a fundamental concept studied in computer science. It includes the essential ideas, properties, and typical operations studied in coursework and practical implementations.`;
+}
+function makeKeyPoints(topic){
+  // Suggest common angle points for study
+  return [
+    `What ${topic} is and why it matters`,
+    `Core operations and algorithms related to ${topic}`,
+    `Time & space complexity considerations`,
+    `Common pitfalls and edge cases`,
+    `Practical applications and examples`
+  ];
+}
+function makeExample(topic){
+  // One-liner example
+  return `A simple example demonstrating ${topic} in practice (try to implement a small example to understand the workflow).`;
+}
+function makeSummary(topic){
+  return `Understanding ${topic} requires both conceptual reading and hands-on practice. Implement a short example, test edge cases, and review typical interview/practical problems.`;
+}
+
+function saveNotesToStorage(){
+  const notes = notesArea.value;
+  if(!notes) { alert('Nothing to save'); return; }
+  saveJSON(STORAGE_KEYS.notes, { topic: notesTopic.value || '', notes });
+  alert('Notes saved locally.');
+}
+
+function speakNotes(){
+  const text = notesArea.value.trim();
+  if(!text){ alert('No notes to read'); return; }
+  if(!('speechSynthesis' in window)){ alert('Speech synthesis not supported in this browser.'); return; }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.rate = 1;
+  utter.pitch = 1;
+  utter.lang = 'en-US';
+  window.speechSynthesis.speak(utter);
+}
+
+/* Download notes as PDF using jsPDF (option B) */
+async function downloadNotesPDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'pt', format:'a4' });
+  const title = (notesTopic.value || 'Notes').toString();
+  const text = notesArea.value || '';
+
+  // Simple layout: title + text with basic wrapping
+  const margin = 40;
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const usableW = pageWidth - margin * 2;
+  doc.setFontSize(16);
+  doc.text(title, margin, 60);
+  doc.setFontSize(11);
+
+  // Split text into lines that fit the page
+  const lines = doc.splitTextToSize(text, usableW);
+  doc.text(lines, margin, 90);
+  doc.save(`${title.replace(/\s+/g,'_')}.pdf`);
+}
+
+/* Load saved notes if any */
+(function loadSavedNotes(){
+  const saved = loadJSON(STORAGE_KEYS.notes, null);
+  if(saved){
+    notesTopic.value = saved.topic || '';
+    notesArea.value = saved.notes || '';
+  }
+})();
+
+/* ===========================
+   To-Do List (Local Storage)
+   =========================== */
+const taskInput = document.getElementById('taskInput');
+const addTaskBtn = document.getElementById('addTaskBtn');
+const taskListDiv = document.getElementById('taskList');
+
+addTaskBtn.addEventListener('click', addTaskFromInput);
+taskInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') addTaskFromInput(); });
+
+function loadTasks(){
+  const tasks = loadJSON(STORAGE_KEYS.tasks, []);
+  taskListDiv.innerHTML = '';
+  tasks.forEach((t, idx) => {
+    const el = createTaskElement(t, idx);
+    taskListDiv.appendChild(el);
+  });
+}
+function saveTasks(tasks){
+  saveJSON(STORAGE_KEYS.tasks, tasks);
+}
+function addTaskFromInput(){
+  const t = taskInput.value.trim();
+  if(!t) return;
+  const tasks = loadJSON(STORAGE_KEYS.tasks, []);
+  tasks.push({ text: t, done: false, created: Date.now() });
+  saveTasks(tasks);
+  taskInput.value = '';
+  loadTasks();
+}
+function createTaskElement(task, idx){
+  const wrapper = document.createElement('div');
+  wrapper.className = 'task-item';
+  const left = document.createElement('div');
+  left.style.display='flex'; left.style.alignItems='center'; left.style.gap='8px';
+  const chk = document.createElement('input'); chk.type='checkbox'; chk.checked = !!task.done;
+  chk.addEventListener('change', ()=>{
+    const tasks = loadJSON(STORAGE_KEYS.tasks, []);
+    tasks[idx].done = chk.checked;
+    saveTasks(tasks);
+    loadTasks();
+  });
+  const text = document.createElement('div'); text.textContent = task.text;
+  if(task.done) text.style.textDecoration = 'line-through';
+  const right = document.createElement('div');
+  const del = document.createElement('button'); del.textContent='Delete';
+  del.style.background='#ff5566';
+  del.addEventListener('click', ()=>{
+    const tasks = loadJSON(STORAGE_KEYS.tasks, []);
+    tasks.splice(idx,1);
+    saveTasks(tasks);
+    loadTasks();
+  });
+  left.appendChild(chk); left.appendChild(text);
+  right.appendChild(del);
+  wrapper.appendChild(left); wrapper.appendChild(right);
+  return wrapper;
+}
+loadTasks();
+
+/* ===========================
+   Coding Checker & Formatter
+   =========================== */
+const codeArea = document.getElementById('codeArea');
+const codeLang = document.getElementById('codeLang');
+const diagPre = document.getElementById('diagPre');
+document.getElementById('checkCodeBtn').addEventListener('click', checkCode);
+document.getElementById('formatCodeBtn').addEventListener('click', formatCode);
+document.getElementById('copyCodeBtn').addEventListener('click', ()=>{ navigator.clipboard.writeText(codeArea.value); alert('Copied'); });
+
+function checkCode(){
+  const code = codeArea.value;
+  const lang = codeLang.value;
+  const issues = [];
+
+  // Generic checks
+  if(!code.trim()) issues.push('No code provided.');
+  if(code.includes(';;')) issues.push('Double semicolon (";;") detected — likely syntax error.');
+  if(code.includes('{{')) issues.push('Consecutive "{{" found — possible templating/brace mismatch.');
+
+  if(lang === 'js'){
+    if(!/;\s*$/.test(code) && code.trim().split('\n').length>1) issues.push('Some lines may be missing semicolons (JS).');
+    if(code.includes('==') && !code.includes('===') ) issues.push('Use === instead of == for strict equality in JS.');
+  } else if(lang === 'c'){
+    if(!code.includes(';')) issues.push('No semicolons found — C code typically uses semicolons.');
+    if(code.includes('printf') && !code.includes('<stdio.h>')) issues.push('Using printf but stdio.h not referenced in code snippet.');
+  } else if(lang === 'html'){
+    if(!code.includes('<') || !code.includes('>')) issues.push('HTML-like content not detected.');
+  } else if(lang === 'css'){
+    if(!code.includes('{') || !code.includes('}')) issues.push('CSS braces not found — check syntax.');
+  }
+
+  diagPre.textContent = issues.length ? issues.join('\n') : 'No major issues detected.';
+}
+
+function formatCode(){
+  const code = codeArea.value;
+  const lang = codeLang.value;
+  try {
+    let formatted = code;
+    if(lang === 'js'){
+      formatted = window.js_beautify ? window.js_beautify(code, { indent_size: 2, space_in_empty_paren: true }) : code;
+    } else if(lang === 'html'){
+      formatted = window.html_beautify ? window.html_beautify(code, { indent_size: 2 }) : code;
+    } else if(lang === 'css'){
+      formatted = window.css_beautify ? window.css_beautify(code, { indent_size: 2 }) : code;
+    } else {
+      // For 'c' fallback to JS beautifier for basic indentation
+      formatted = window.js_beautify ? window.js_beautify(code, { indent_size: 2 }) : code;
+    }
+    codeArea.value = formatted;
+    diagPre.textContent = 'Code formatted.';
+  } catch (err){
+    diagPre.textContent = 'Formatting failed: ' + err.message;
+  }
+}
+
+/* ===========================
+   Quiz Generator (from notes)
+   =========================== */
+const quizListDiv = document.getElementById('quizList');
+const takeQuizBtn = document.getElementById('takeQuizBtn');
+const revealAnswersBtn = document.getElementById('revealAnswersBtn');
+const quizResultDiv = document.getElementById('quizResult');
+
+takeQuizBtn.addEventListener('click', takeQuiz);
+revealAnswersBtn.addEventListener('click', revealAnswers);
+
+function generateQuizFromNotes(){
+  const notes = (notesArea.value || '').trim();
+  if(!notes){ alert('Generate or paste notes first.'); return; }
+
+  // Heuristic: split into sentences and form simple MCQs by removing a keyword
+  const sentences = notes.split(/\n/).map(s => s.trim()).filter(Boolean);
+  const candidates = sentences.filter(s => s.length>30).slice(0,8);
+
+  const quiz = [];
+  for(let i=0;i<Math.min(5, candidates.length); i++){
+    const s = candidates[i];
+    // pick a word to remove (longest noun-like token)
+    const tokens = s.split(/\s+/).filter(t => t.length>3);
+    let answer = tokens[Math.floor(Math.random()*tokens.length)] || tokens[0] || 'key';
+    const questionText = s.replace(new RegExp('\\b'+escapeRegExp(answer)+'\\b', 'i'), '_____');
+    const choices = new Set();
+    choices.add(answer);
+    // generate distractors from other tokens
+    while(choices.size<4){
+      const t = (tokens[Math.floor(Math.random()*tokens.length)] || randomWordFromSentences(sentences));
+      choices.add(t);
+    }
+    const choiceArr = shuffle(Array.from(choices));
+    quiz.push({ q: questionText, choices: choiceArr, answer });
+  }
+
+  saveJSON(STORAGE_KEYS.quiz, quiz);
+  renderQuiz(quiz);
+}
+
+function renderQuiz(quiz){
+  quizListDiv.innerHTML = '';
+  quiz.forEach((item, i) => {
+    const block = document.createElement('div');
+    block.style.padding = '8px'; block.style.borderBottom = '1px solid rgba(0,0,0,0.04)';
+    const q = document.createElement('div'); q.textContent = (i+1)+'. '+item.q;
+    const ul = document.createElement('ul');
+    item.choices.forEach((c, idx) => {
+      const li = document.createElement('li');
+      const input = document.createElement('input'); input.type='radio'; input.name='q'+i; input.value=c;
+      li.appendChild(input); li.appendChild(document.createTextNode(' '+c));
+      ul.appendChild(li);
+    });
+    block.appendChild(q); block.appendChild(ul);
+    quizListDiv.appendChild(block);
+  });
+}
+
+function takeQuiz(){
+  const quiz = loadJSON(STORAGE_KEYS.quiz, []);
+  if(!quiz || quiz.length===0){ alert('Generate quiz first.'); return; }
+  let correct = 0;
+  quiz.forEach((item, i) => {
+    const sel = document.querySelector('input[name="q'+i+'"]:checked');
+    if(sel && sel.value === item.answer) correct++;
+  });
+  quizResultDiv.textContent = `Score: ${correct} / ${quiz.length}`;
+}
+
+function revealAnswers(){
+  const quiz = loadJSON(STORAGE_KEYS.quiz, []);
+  if(!quiz || quiz.length===0){ alert('Generate quiz first.'); return; }
+  quizResultDiv.innerHTML = 'Answers:<br>' + quiz.map((q,i)=>`${i+1}. ${q.answer}`).join('<br>');
+}
+
+/* ===========================
+   Simple Chatbot (client-side)
+   =========================== */
+const chatInput = document.getElementById('chatInput');
+const sendChatBtn = document.getElementById('sendChatBtn');
+const chatHistory = document.getElementById('chatHistory');
+
+sendChatBtn.addEventListener('click', sendChat);
+chatInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') sendChat(); });
+
+function appendChat(who, text){
+  const p = document.createElement('div');
+  p.style.padding='8px'; p.style.marginBottom='6px';
+  if(who==='user'){ p.style.textAlign='right'; p.innerHTML = `<strong>You</strong><div>${escapeHtml(text)}</div>`; }
+  else { p.style.textAlign='left'; p.innerHTML = `<strong>Helper</strong><div>${escapeHtml(text)}</div>`; }
+  chatHistory.appendChild(p);
+  chatHistory.scrollTop = chatHistory.scrollHeight;
+}
+
+function sendChat(){
+  const q = (chatInput.value || '').trim();
+  if(!q) return;
+  appendChat('user', q);
+  chatInput.value = '';
+
+  const response = generateChatbotResponse(q);
+  appendChat('bot', response);
+
+  // persist
+  const history = loadJSON(STORAGE_KEYS.chat, []);
+  history.push({ from:'user', text:q, time:Date.now() });
+  history.push({ from:'bot', text:response, time:Date.now() });
+  saveJSON(STORAGE_KEYS.chat, history);
+}
+
+function generateChatbotResponse(q){
+  const low = q.toLowerCase();
+  // simple heuristics
+  if(/hello|hi|hey/.test(low)) return 'Hello! How can I help with your studies today?';
+  if(/explain|what is|define/.test(low)) return `To explain: ${makeDefinition(q.replace(/(explain|what is|define)/ig,'').trim() || 'the topic')} — try asking for an example if you want a short code snippet.`;
+  if(/example|sample/.test(low)) return `Try building a minimal example yourself. For guidance: pick one use-case, write a small program (10-30 lines), test edge cases, and debug step-by-step.`;
+  if(/how to|how do i|how can i/.test(low)) return 'Break the problem into small steps, implement the simplest version first, then iterate. If you share your code in the code box I can check it.';
+  if(/quiz|test/.test(low)) {
+    const quiz = loadJSON(STORAGE_KEYS.quiz, []);
+    if(quiz && quiz.length) return `You have a quiz ready with ${quiz.length} questions. Click "Take Quiz" to attempt it.`;
+    return 'No quiz found. Generate notes and click "Generate Quiz" to create one.';
+  }
+  if(/format|format code|beautify/.test(low)) return 'Use the Code Helper section: choose language then click "Auto-format".';
+  if(/read|speak|voice/.test(low)) return 'Click "Read Notes" to have the notes spoken aloud.';
+  // fallback: try to answer using notes content
+  const notes = (notesArea.value || '').toLowerCase();
+  for(const line of notes.split('\n')){
+    if(line.includes(low.split(' ').slice(0,3).join(' ')) && line.length>30) return line;
+  }
+  return "I don't have a direct answer in the page. Try rephrasing, or paste your code/notes so I can help.";
+}
+
+/* ===========================
+   Load chat history
+   =========================== */
+(function loadChatHistory(){
+  const history = loadJSON(STORAGE_KEYS.chat, []);
+  chatHistory.innerHTML = '';
+  history.forEach(h => appendChat(h.from === 'user' ? 'user' : 'bot', h.text));
+})();
+
+/* ===========================
+   Utilities
+   =========================== */
+function escapeRegExp(string) {
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a; }
+function randomWordFromSentences(sentences){
+  const all = sentences.join(' ').split(/\s+/).filter(w=>w.length>3);
+  return all[Math.floor(Math.random()*all.length)] || 'item';
+}
+function escapeHtml(text){ return text.replace(/[&<>"'`]/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;','`':'&#x60;' }[m])); }
+
+/* Save quiz on page unload */
+window.addEventListener('beforeunload', ()=>{
+  // nothing critical — storage already saved when generated.
+});
+
+/* ===========================
+   On load: restore quiz if present
+   =========================== */
+(function restoreQuizOnStart(){
+  const quiz = loadJSON(STORAGE_KEYS.quiz, []);
+  if(quiz && quiz.length) renderQuiz(quiz);
+})();
+
+</script>
+</body>
+</html>
